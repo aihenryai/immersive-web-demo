@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Immersive Web Demo — BinTech AI</title>
+
+  <!-- GSAP via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #03030a;
+      --accent: #3a5bff;
+      --accent2: #ff3a7d;
+      --text: #f0f0f0;
+      --muted: #888;
+    }
+
+    html { scroll-behavior: auto; }
+    body { background: var(--bg); color: var(--text); font-family: 'Courier New', monospace; overflow-x: hidden; }
+
+    /* ── Canvas ─────────────────────────────────────────── */
+    #three-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+    }
+
+    /* ── Content ─────────────────────────────────────────── */
+    #content {
+      position: relative;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ── Sections ────────────────────────────────────────── */
+    .section {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 8vw;
+    }
+
+    .section--center { align-items: center; text-align: center; }
+    .section--right  { align-items: flex-end; text-align: right; }
+
+    .label {
+      font-size: 0.7rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.2rem;
+      opacity: 0;
+    }
+
+    .headline {
+      font-size: clamp(2.5rem, 7vw, 6rem);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      font-family: Georgia, serif;
+      color: var(--text);
+      opacity: 0;
+      transform: translateY(40px);
+    }
+
+    .headline span { color: var(--accent); }
+
+    .body-text {
+      margin-top: 1.5rem;
+      font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+      color: var(--muted);
+      max-width: 44ch;
+      line-height: 1.7;
+      opacity: 0;
+    }
+
+    /* ── Scroll indicator ────────────────────────────────── */
+    .scroll-hint {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      animation: fadeInHint 1s 2s both;
+    }
+    .scroll-hint span { font-size: 0.65rem; letter-spacing: 0.3em; color: var(--muted); text-transform: uppercase; }
+    .scroll-hint-bar {
+      width: 1px;
+      height: 48px;
+      background: linear-gradient(to bottom, var(--accent), transparent);
+      animation: scrollBar 1.5s infinite;
+    }
+    @keyframes scrollBar {
+      0%   { transform: scaleY(0); transform-origin: top; }
+      50%  { transform: scaleY(1); transform-origin: top; }
+      51%  { transform: scaleY(1); transform-origin: bottom; }
+      100% { transform: scaleY(0); transform-origin: bottom; }
+    }
+    @keyframes fadeInHint {
+      from { opacity: 0; } to { opacity: 1; }
+    }
+
+    /* ── Progress bar ────────────────────────────────────── */
+    #progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(to right, var(--accent), var(--accent2));
+      z-index: 20;
+      transition: width 0.1s;
+    }
+
+    /* ── HUD ─────────────────────────────────────────────── */
+    #hud {
+      position: fixed;
+      top: 2rem; left: 2rem;
+      z-index: 20;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Three.js Canvas -->
+  <canvas id="three-canvas"></canvas>
+
+  <!-- Fixed UI -->
+  <div id="progress"></div>
+  <div id="hud">BinTech / 3D Demo</div>
+
+  <div class="scroll-hint">
+    <span>Scroll</span>
+    <div class="scroll-hint-bar"></div>
+  </div>
+
+  <!-- Scrollable Content -->
+  <div id="content">
+
+    <!-- Section 1: Hero -->
+    <section class="section section--center" id="s1">
+      <div class="label">Scroll-Driven 3D</div>
+      <h1 class="headline">Geometry<br><span>in Motion</span></h1>
+      <p class="body-text" style="text-align:center; margin: 1.5rem auto 0;">
+        A demonstration of immersive 3D web techniques —<br>
+        Three.js + GSAP ScrollTrigger, no build step required.
+      </p>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="section" id="s2">
+      <div class="label">React Three Fiber Pattern</div>
+      <h2 class="headline">Scroll.<br>Watch it<br><span>breathe.</span></h2>
+      <p class="body-text">
+        In a real R3F project, the 3D object lives inside a Canvas component.
+        GSAP ScrollTrigger syncs scroll progress to object rotation and position via useFrame + refs.
+      </p>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="section section--right" id="s3">
+      <div class="label">Performance First</div>
+      <h2 class="headline">Fast on<br><span>every</span><br>device.</h2>
+      <p class="body-text">
+        Draco-compressed GLBs. GPU tier detection. Mobile fallbacks.
+        Canvas only loads when in viewport. dpr capped at 2.
+      </p>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="section" id="s4">
+      <div class="label">4 Patterns Ready</div>
+      <h2 class="headline">Product.<br>Hero.<br><span>Camera.</span><br>Config.</h2>
+      <p class="body-text">
+        Use the immersive-web-builder skill to invoke any of the four
+        production patterns — each with full TypeScript boilerplate.
+      </p>
+    </section>
+
+    <!-- Section 5: Outro -->
+    <section class="section section--center" id="s5">
+      <div class="label">Ready to Build</div>
+      <h2 class="headline">Your turn<br>to <span>ship</span> it.</h2>
+      <p class="body-text" style="text-align:center; margin: 1.5rem auto 0;">
+        Use the template prompts in prompts.md<br>
+        to create your first immersive 3D web experience.
+      </p>
+    </section>
+
+  </div>
+
+  <!-- Three.js via ESM importmap -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // ── Renderer ─────────────────────────────────────────────────────────────
+    const canvas = document.getElementById('three-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+
+    // ── Scene ─────────────────────────────────────────────────────────────────
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x03030a);
+    scene.fog = new THREE.FogExp2(0x03030a, 0.04);
+
+    // ── Camera ────────────────────────────────────────────────────────────────
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0, 6);
+
+    // ── Lighting ──────────────────────────────────────────────────────────────
+    scene.add(new THREE.AmbientLight(0xffffff, 0.15));
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+    keyLight.position.set(3, 4, 5);
+    scene.add(keyLight);
+
+    const blueLight = new THREE.PointLight(0x3a5bff, 4, 12);
+    blueLight.position.set(-4, -2, 2);
+    scene.add(blueLight);
+
+    const pinkLight = new THREE.PointLight(0xff3a7d, 2, 10);
+    pinkLight.position.set(4, 2, -2);
+    scene.add(pinkLight);
+
+    // ── Main Torus Knot ───────────────────────────────────────────────────────
+    const knotGeo  = new THREE.TorusKnotGeometry(1, 0.32, 256, 32, 2, 3);
+    const knotMat  = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      metalness: 0.85,
+      roughness: 0.08,
+      envMapIntensity: 1,
+    });
+    const knot = new THREE.Mesh(knotGeo, knotMat);
+    scene.add(knot);
+
+    // ── Wireframe shell ───────────────────────────────────────────────────────
+    const wireMat = new THREE.MeshBasicMaterial({ color: 0x3a5bff, wireframe: true, transparent: true, opacity: 0.08 });
+    const wire = new THREE.Mesh(new THREE.TorusKnotGeometry(1.25, 0.38, 128, 24, 2, 3), wireMat);
+    scene.add(wire);
+
+    // ── Particle field ────────────────────────────────────────────────────────
+    const PARTICLE_COUNT = 2200;
+    const pPositions = new Float32Array(PARTICLE_COUNT * 3);
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const r = 3 + Math.random() * 10;
+      const theta = Math.random() * Math.PI * 2;
+      const phi   = Math.acos(2 * Math.random() - 1);
+      pPositions[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+      pPositions[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+      pPositions[i*3+2] = r * Math.cos(phi);
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+    const pMat = new THREE.PointsMaterial({ color: 0x5577ff, size: 0.018, sizeAttenuation: true, transparent: true, opacity: 0.6 });
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    // ── Satellite orbs ────────────────────────────────────────────────────────
+    const orbGroup = new THREE.Group();
+    [0, 1, 2, 3, 4].forEach((i) => {
+      const angle = (i / 5) * Math.PI * 2;
+      const orb = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.12, 2),
+        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x3a5bff : 0xff3a7d, metalness: 0.9, roughness: 0.05 })
+      );
+      orb.position.set(Math.cos(angle) * 2.2, Math.sin(angle * 1.3) * 0.5, Math.sin(angle) * 2.2);
+      orbGroup.add(orb);
+    });
+    scene.add(orbGroup);
+
+    // ── GSAP ScrollTrigger setup ──────────────────────────────────────────────
+    gsap.registerPlugin(ScrollTrigger);
+
+    // Scroll progress → 3D state
+    let scrollProgress = 0;
+
+    ScrollTrigger.create({
+      trigger: document.documentElement,
+      start: 'top top',
+      end: 'bottom bottom',
+      onUpdate: (self) => {
+        scrollProgress = self.progress;
+        // Update progress bar
+        document.getElementById('progress').style.width = (self.progress * 100) + '%';
+      }
+    });
+
+    // Section text reveals
+    const revealItems = [
+      ...document.querySelectorAll('.label'),
+      ...document.querySelectorAll('.headline'),
+      ...document.querySelectorAll('.body-text'),
+    ];
+
+    revealItems.forEach((el) => {
+      gsap.fromTo(el,
+        { opacity: 0, y: el.classList.contains('label') ? 0 : 30 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 1,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: el.closest('.section'),
+            start: 'top 65%',
+            end: 'top 35%',
+            toggleActions: 'play none none reverse',
+          }
+        }
+      );
+    });
+
+    // ── Camera waypoints per section ──────────────────────────────────────────
+    const WAYPOINTS = [
+      { pos: [0, 0, 6],    rot: [0, 0, 0] },           // hero
+      { pos: [2.5, 0.5, 5], rot: [0.1, -0.4, 0] },     // s2
+      { pos: [-2, 1, 5],   rot: [-0.1, 0.4, 0.05] },   // s3
+      { pos: [0, -1, 4.5], rot: [0.2, 0, 0] },          // s4
+      { pos: [0, 0, 7],    rot: [0, 0, 0] },            // s5
+    ];
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function easeInOut(t) { return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+
+    // ── Render loop ───────────────────────────────────────────────────────────
+    const clock = new THREE.Clock();
+    let currentProgress = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Smooth progress
+      currentProgress += (scrollProgress - currentProgress) * 0.04;
+      const p = currentProgress;
+
+      // ── Object transforms from scroll ─────────────────────────────────────
+      knot.rotation.y = t * 0.15 + p * Math.PI * 4;
+      knot.rotation.x = Math.sin(p * Math.PI * 2) * 0.4;
+      knot.rotation.z = t * 0.05;
+
+      // Scale: bigger in middle
+      const scaleBoost = 1 + Math.sin(p * Math.PI) * 0.25;
+      knot.scale.setScalar(scaleBoost);
+
+      // Position: drift
+      knot.position.y = Math.sin(t * 0.5) * 0.08 + Math.sin(p * Math.PI * 2) * 0.3;
+      knot.position.x = Math.sin(p * Math.PI * 2) * 0.4;
+
+      // Wireframe
+      wire.rotation.y = -knot.rotation.y * 0.6;
+      wire.rotation.x = knot.rotation.x * 0.6;
+      wire.scale.setScalar(scaleBoost);
+
+      // Orbs orbit
+      orbGroup.rotation.y = t * 0.3 + p * Math.PI * 2;
+      orbGroup.rotation.x = t * 0.1;
+
+      // Particles drift
+      particles.rotation.y = t * 0.02;
+      particles.rotation.x = p * 0.5;
+
+      // Color shift on lights
+      blueLight.intensity = 4 + Math.sin(p * Math.PI * 3) * 2;
+      pinkLight.intensity = 2 + Math.cos(p * Math.PI * 3) * 1.5;
+
+      // ── Camera interpolation across waypoints ─────────────────────────────
+      const totalSegments = WAYPOINTS.length - 1;
+      const rawSeg = p * totalSegments;
+      const seg = Math.min(Math.floor(rawSeg), totalSegments - 1);
+      const segT = easeInOut(rawSeg - seg);
+
+      const from = WAYPOINTS[seg];
+      const to   = WAYPOINTS[Math.min(seg + 1, totalSegments)];
+
+      camera.position.x = lerp(from.pos[0], to.pos[0], segT);
+      camera.position.y = lerp(from.pos[1], to.pos[1], segT);
+      camera.position.z = lerp(from.pos[2], to.pos[2], segT);
+
+      camera.rotation.x = lerp(from.rot[0], to.rot[0], segT);
+      camera.rotation.y = lerp(from.rot[1], to.rot[1], segT);
+      camera.rotation.z = lerp(from.rot[2], to.rot[2], segT);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // ── Resize ────────────────────────────────────────────────────────────────
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+
+    // ── Hide scroll hint after first scroll ───────────────────────────────────
+    window.addEventListener('scroll', () => {
+      const hint = document.querySelector('.scroll-hint');
+      if (hint && window.scrollY > 50) hint.style.opacity = '0';
+    }, { passive: true, once: true });
+  </script>
+
+</body>
+</html>
